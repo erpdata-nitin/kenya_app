@@ -3,6 +3,14 @@
 
 frappe.ui.form.on("Biometric Sync", {
     onload: function(frm) {
+        let today = frappe.datetime.get_today();
+        if (!frm.doc.from_date) {
+            frm.set_value("from_date", today);
+        }
+        if (!frm.doc.to_date) {
+            frm.set_value("to_date", today);
+        }
+
         frappe.call({
             method: "frappe.client.get_list",
             args: {
@@ -16,12 +24,26 @@ frappe.ui.form.on("Biometric Sync", {
             }
         });
     },
+
     refresh: function(frm) {
         frm.add_custom_button(__('Sync Data'), function() {
             if (!frm.doc.url || !frm.doc.username || !frm.doc.password) {
                 frappe.msgprint(__('Please provide URL, Username, and Password.'));
                 return;
             }
+
+            let from_date = frm.doc.from_date;
+            let to_date = frm.doc.to_date;
+            let today = frappe.datetime.get_today();
+            if (from_date && to_date) {
+                if (from_date > to_date) {
+                    frappe.throw(__('From Date cannot be after To Date.'));
+                }
+                if (from_date > today || to_date > today) {
+                    frappe.throw(__('Dates cannot be in the future.'));
+                }
+            }
+
             frappe.call({
                 method: "sync_biometric_logs",
                 doc: frm.doc,
@@ -35,16 +57,15 @@ frappe.ui.form.on("Biometric Sync", {
                             indicator: 'green'
                         });
                     } else {
-                        frappe.msgprint(__('No response from server.'));
+                        frappe.msgprint(__('No data received from biometric device.'));
                     }
                 },
-                error: function(err) {
+                error: function() {
                     frappe.msgprint({
                         title: __('Error'),
-                        message: __('An error occurred while syncing.'),
+                        message: __('Unable to sync biometric data. Please try again later.'),
                         indicator: 'red'
                     });
-                    console.error(err);
                 }
             });
         });
