@@ -5,11 +5,6 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import getdate
 import requests
-from requests.auth import HTTPBasicAuth
-from datetime import datetime, timedelta
-import json
-
-from datetime import datetime
 import requests
 import frappe
 from frappe.model.document import Document
@@ -23,7 +18,6 @@ class BiometricSync(Document):
             username = self.username
             password = self.password
 
-            # Step 1: Authenticate
             auth_url = f"{base_url}/api-token-auth/"
             auth_payload = {
                 "username": username,
@@ -37,7 +31,6 @@ class BiometricSync(Document):
             if not token:
                 frappe.throw("No token received from server.")
 
-            # Step 2: Prepare query params
             params = {}
             if self.from_date and self.to_date:
                 from_dt = getdate(self.from_date).strftime("%Y-%m-%d")
